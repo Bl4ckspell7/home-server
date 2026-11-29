@@ -19,6 +19,7 @@
         uu_apt_daily_upgrade_delay: "10m"
         uu_needrestart_skip_units:
           - caddy.service
+          - flatpak-cache.service
 
     - role: shell-vps
       tags: shell
@@ -37,6 +38,10 @@
 
     - role: caddy-vps
       tags: caddy
+
+    # After caddy-vps: joins the frontdoor network that role deploys.
+    - role: flatpak-cache-vps
+      tags: flatpak-cache
 
     - role: fail2ban-vps
       tags: fail2ban

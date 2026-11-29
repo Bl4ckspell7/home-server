@@ -4,5 +4,8 @@
   args:
     creates: /var/lib/flatpak/repo/refs/remotes/flathub
 
+- name: Flatpak content through the VPS cache
+  ansible.builtin.include_tasks: flatpak_cache.yml
+
 - name: Flatpak app installations
   ansible.builtin.include_tasks: flatpak_install.yml

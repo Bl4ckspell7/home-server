@@ -1,0 +1,51 @@
+# Flathub objects and deltas come from the VPS cache (roles/vps/flatpak-cache-vps),
+# summary and signatures still from Flathub itself. See vps.md "Flatpak cache".
+- name: Decrypt flatpak-cache secrets
+  ansible.builtin.command:
+    cmd: "sops decrypt {{ playbook_dir }}/vars/flatpak_cache_secrets.yml"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  check_mode: false
+  no_log: true
+  register: flatpak_cache_secrets_raw
+
+- name: Load flatpak-cache secrets
+  ansible.builtin.set_fact:
+    flatpak_cache: "{{ flatpak_cache_secrets_raw.stdout | from_yaml }}"
+  no_log: true
+
+- name: Ensure the Flatpak mirror list directory exists
+  ansible.builtin.file:
+    path: /etc/flatpak/mirrors
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the Flathub mirror list
+  # ostree uses the first line whose config answers, and on an HTTP error moves
+  # to the next line for that object. World-readable: flatpak may pull as the
+  # calling user, and the login only unlocks the cache.
+  ansible.builtin.copy:
+    content: |
+      https://{{ flatpak_cache['flatpak_cache_user'] }}:{{ flatpak_cache['flatpak_cache_password'] }}@flatpak.{{ base_domain }}/flathub/repo/
+      https://dl.flathub.org/repo/
+    dest: /etc/flatpak/mirrors/flathub.list
+    owner: root
+    group: root
+    mode: "0644"
+  no_log: true
+  diff: false  # holds the password
+
+- name: Point Flathub content at the mirror list
+  community.general.ini_file:
+    path: /var/lib/flatpak/repo/config
+    section: remote "flathub"
+    option: contenturl
+    value: mirrorlist=file:///etc/flatpak/mirrors/flathub.list
+    no_extra_spaces: true
+    create: false
+    owner: root
+    group: root
+    mode: "0644"

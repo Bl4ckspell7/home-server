@@ -5,9 +5,12 @@ Wants=network-online.target
 
 [Container]
 Image=docker.io/library/caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
-# BASE_DOMAIN + VPS_IP for the {$VAR} placeholders in the Caddyfile. Written by
-# Ansible (roles/vps/caddy-vps) so the VPS IP never lands in git.
+# BASE_DOMAIN, VPS_IP and the flatpak-cache login for the {$VAR} placeholders in
+# the Caddyfile. Written by Ansible (roles/vps/caddy-vps) so none land in git.
 EnvironmentFile=/etc/caddy-vps.env
+# DNS for local backends by container name (flatpak-cache); the default podman
+# network has none.
+Network=frontdoor.network
 PublishPort=80:80
 PublishPort=443:443/tcp
 PublishPort=443:443/udp

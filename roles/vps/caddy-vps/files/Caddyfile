@@ -81,6 +81,32 @@
 	}
 }
 
+# Flatpak cache (roles/vps/flatpak-cache-vps), served here instead of at home; the
+# exact name wins over the wildcard above. Own log: a runtime pull is tens of
+# thousands of requests, which caddy-rate would ban and which would rotate
+# access.log away. No landing fallback: ostree only moves on to the next mirror
+# on an HTTP error, so failures must stay non-2xx.
+flatpak.{$BASE_DOMAIN} {
+	log {
+		output file /var/log/caddy/flatpak.log {
+			roll_size 20MiB
+			roll_keep 3
+		}
+		format json {
+			time_format iso8601
+		}
+	}
+	tls {
+		on_demand
+	}
+	# The Caddyfile enables basic_auth's hash cache, so bcrypt runs once per
+	# login rather than once per object request.
+	basic_auth {
+		{$FLATPAK_CACHE_USER} {$FLATPAK_CACHE_HASH}
+	}
+	reverse_proxy flatpak-cache:8080
+}
+
 # Catch-all for direct-IP hits / unknown hosts (and the Phase-A localhost test):
 # always serve the landing page over plain HTTP.
 http:// {

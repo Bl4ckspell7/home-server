@@ -1,0 +1,6 @@
+---
+- name: Restart flatpak-cache
+  ansible.builtin.systemd_service:
+    name: flatpak-cache.service
+    state: restarted
+    daemon_reload: true

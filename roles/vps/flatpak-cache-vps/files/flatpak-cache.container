@@ -1,0 +1,18 @@
+[Unit]
+Description=Flatpak repo cache (nginx behind Caddy)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=docker.io/library/nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+# Caddy reaches it by this name over the frontdoor network (aardvark-dns).
+ContainerName=flatpak-cache
+Network=frontdoor.network
+Volume=/opt/flatpak-cache/default.conf:/etc/nginx/conf.d/default.conf:ro,Z
+Volume=/var/cache/flatpak-cache:/var/cache/nginx/flatpak:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

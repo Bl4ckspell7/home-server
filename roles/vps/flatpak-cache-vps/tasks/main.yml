@@ -1,0 +1,45 @@
+---
+- name: Ensure flatpak-cache config directory exists
+  ansible.builtin.file:
+    path: /opt/flatpak-cache
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure flatpak-cache cache directory exists
+  # nginx workers run as uid/gid 101 in the image and write the cache.
+  ansible.builtin.file:
+    path: /var/cache/flatpak-cache
+    state: directory
+    owner: "101"
+    group: "101"
+    mode: "0750"
+
+- name: Copy flatpak-cache Quadlet unit
+  ansible.builtin.copy:
+    src: flatpak-cache.container
+    dest: /etc/containers/systemd/flatpak-cache.container
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart flatpak-cache
+
+- name: Copy nginx config
+  ansible.builtin.copy:
+    src: default.conf
+    dest: /opt/flatpak-cache/default.conf
+    owner: root
+    group: root
+    mode: "0644"
+    # No network needed: upstreams marked `resolve` are looked up at runtime.
+    validate: >-
+      podman run --rm --network none --security-opt label=disable
+      -v %s:/etc/nginx/conf.d/default.conf:ro {{ flatpak_cache_vps_image }} nginx -t
+  notify: Restart flatpak-cache
+
+- name: Start flatpak-cache (Quadlet-generated service)
+  ansible.builtin.systemd_service:
+    name: flatpak-cache.service
+    state: started
+    daemon_reload: true
