@@ -1,0 +1,5 @@
+---
+# The image the Quadlet unit pins (Renovate bumps it there), for the config check.
+flatpak_cache_vps_image: >-
+  {{ lookup('ansible.builtin.file', 'flatpak-cache.container')
+     | regex_search('^Image=(\S+)$', '\1', multiline=True) | first }}

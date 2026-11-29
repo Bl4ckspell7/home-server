@@ -1,0 +1,10 @@
+[Unit]
+Description=Front-door container network (Caddy and its local backends)
+
+[Network]
+NetworkName=frontdoor
+# Fixed, because flatpak-cache's nginx resolver points at the gateway (aardvark-dns).
+# Quadlet only creates the network once: a change here needs both containers
+# stopped and `podman network rm frontdoor`.
+Subnet=10.89.1.0/24
+Gateway=10.89.1.1

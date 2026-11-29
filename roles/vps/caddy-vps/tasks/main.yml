@@ -16,39 +16,71 @@
     group: root
     mode: "0755"
 
-- name: Ensure Caddy access log file exists
+- name: Ensure Caddy log files exist
   # fail2ban refuses to start a jail whose logpath is missing, and Caddy only
-  # creates this file on its first request after restart — which happens in a
+  # creates these files on its first request after restart — which happens in a
   # handler at the end of the play, long after fail2ban-vps has been configured.
-  # Pre-creating it breaks that ordering dependency; Caddy just appends.
+  # Pre-creating them breaks that ordering dependency; Caddy just appends.
   # touch + preserve timestamps keeps the task idempotent.
   ansible.builtin.file:
-    path: /var/log/caddy/access.log
+    path: "/var/log/caddy/{{ item }}"
     state: touch
     owner: root
     group: root
     mode: "0640"
     access_time: preserve
     modification_time: preserve
+  loop:
+    - access.log
+    - flatpak.log
+
+- name: Decrypt flatpak-cache secrets
+  # Shared with roles/server/flatpak, whose clients log in with the plaintext.
+  ansible.builtin.command:
+    cmd: "sops decrypt {{ playbook_dir }}/vars/flatpak_cache_secrets.yml"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  check_mode: false
+  no_log: true
+  register: caddy_flatpak_cache_secrets_raw
+
+- name: Load flatpak-cache secrets
+  ansible.builtin.set_fact:
+    caddy_flatpak_cache: "{{ caddy_flatpak_cache_secrets_raw.stdout | from_yaml }}"
+  no_log: true
 
 - name: Write Caddy environment file
   # The Caddyfile is a static file using Caddy's own {$VAR} substitution, so the
-  # two values that vary per host arrive as container env instead of Jinja. The
-  # IP comes from facts and is never committed, matching the DNS/Terraform setup.
+  # values that vary per host arrive as container env instead of Jinja. The IP
+  # comes from facts and is never committed, matching the DNS/Terraform setup.
   ansible.builtin.copy:
     content: |
       BASE_DOMAIN={{ base_domain }}
       VPS_IP={{ ansible_facts['default_ipv4']['address'] }}
+      FLATPAK_CACHE_USER={{ caddy_flatpak_cache['flatpak_cache_user'] }}
+      FLATPAK_CACHE_HASH={{ caddy_flatpak_cache['flatpak_cache_password_hash'] }}
     dest: /etc/caddy-vps.env
     owner: root
     group: root
-    mode: "0644"
+    mode: "0600"
+  no_log: true
+  diff: false  # holds the password hash; --diff would print it
   notify: Restart Caddy
 
 - name: Copy Caddyfile
   ansible.builtin.copy:
     src: Caddyfile
     dest: /opt/caddy/Caddyfile
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Caddy
+
+- name: Copy front-door network Quadlet unit
+  ansible.builtin.copy:
+    src: frontdoor.network
+    dest: /etc/containers/systemd/frontdoor.network
     owner: root
     group: root
     mode: "0644"
@@ -68,3 +100,8 @@
     name: caddy.service
     state: started
     daemon_reload: true
+
+# Now, not at the end of the play: a later role failing would drop the queued
+# restart, and a rerun reports these files unchanged and never restarts Caddy.
+- name: Restart Caddy if its config changed
+  ansible.builtin.meta: flush_handlers
