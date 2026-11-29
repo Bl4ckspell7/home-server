@@ -13,8 +13,11 @@ never stops repetition and never bans. fail2ban covers what it cannot.
 | Jail | Source | Trigger | Ban |
 | --- | --- | --- | --- |
 | `sshd` | journald | 4 failures / 10 min | 1h, escalating |
-| `caddy-probe` | `/var/log/caddy/access.log` | 2 hits / 1h on `/.env`, `/.git/`, `/wp-`, … | 1h, escalating |
-| `caddy-rate` | same log | 1200 requests / 1 min | 10 min, fixed |
+| `caddy-probe` | `/var/log/caddy/access.log`, `flatpak.log` | 2 hits / 1h on `/.env`, `/.git/`, `/wp-`, … | 1h, escalating |
+| `caddy-rate` | `access.log` only | 1200 requests / 1 min | 10 min, fixed |
+| `caddy-auth` | `flatpak.log` | 60 rejected logins (401) / 1 min | 10 min, fixed |
+
+`caddy-rate` skips `flatpak.log`: one Flatpak runtime pull through the [cache](./vps.md#flatpak-cache) is tens of thousands of requests from one client. `caddy-auth` catches login floods there instead; it stays loose because a device with a stale password already makes ~6 rejected tries per pull.
 
 Bans escalate (`bantime.increment`, factor 2, capped at 1w) — except `caddy-rate`,
 which is a heuristic and stays at a fixed 10 minutes on purpose.

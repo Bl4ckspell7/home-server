@@ -7,6 +7,7 @@ Managed by the `vps` inventory group via `vps.yml` (roles under `roles/vps/`):
 - `apt-vps` — podman, wireguard, nftables (Debian repos, no docker repo)
 - `wireguard-vps` — native `wg0` (`10.10.0.1/24`) + `ip_forward` + NAT masquerade
 - `caddy-vps` — podman Quadlet front-door, on-demand TLS, landing fallback
+- `flatpak-cache-vps` — nginx cache for Flathub and ladybird behind Caddy, see [Flatpak cache](#flatpak-cache)
 - `minecraft-vps` — forwards `30299/tcp` to home's `25565` over `wg0` (nftables), see [Minecraft](./minecraft.md)
 - `landing` — static "be right back" page → `/srv/landing`
 - [`fail2ban-vps`](./fail2ban.md) — bans SSH brute-force and HTTP scanners at the edge
@@ -48,8 +49,40 @@ sops encrypt --in-place roles/vps/wireguard-vps/vars/secrets.yml
 
 The home peer's `roles/server/wireguard/vars/secrets.yml` holds the mirror set (home private key, VPS public key, PSK, endpoint).
 
+The flatpak-cache login lives in `vars/flatpak_cache_secrets.yml`, shared by `caddy-vps` (hash) and `roles/server/flatpak` (plaintext). linux-desktop-config's `roles/flatpak/files/secrets/flatpak-cache.enc.yaml` holds the same user and password:
+
+```yaml
+flatpak_cache_user: flatpak
+flatpak_cache_password: <32 letters and digits>
+flatpak_cache_password_hash: "<caddy hash-password --bcrypt-cost 4, reads stdin>"
+```
+
+Cost 4 on purpose: the random password needs no key stretching, and each wrong login costs Caddy one bcrypt run.
+
+## Flatpak cache
+
+Flatpak downloads break midway on long objects (curl 55/56), and ostree retries each object from byte 0; ladybird also cuts every response after ~2 MiB. The VPS fetches upstream in 1 MiB Range slices and caches them (nginx `slice` + `proxy_cache`), so a retry resumes from the cache and every device shares one copy.
+
+```
+device → https://flatpak.bl4ckspell.de/{flathub,ladybird}/repo/   Caddy: basic auth, own log
+       → flatpak-cache:8080 over the frontdoor podman network      nginx
+       → dl.flathub.org / flatpak.ladybird.org
+```
+
+- **Clients** set `contenturl=mirrorlist=file:///etc/flatpak/mirrors/<remote>.list` in the remote config: the cache URL, then upstream. Objects and deltas go through it; summary and signatures still come from upstream (`url`). ostree checks each line's `config` at pull start and moves to the next line for an object on any HTTP error, so a dead cache (401, 502) falls back to upstream on its own; a reset is retried against the same line. Set up by `roles/server/flatpak` (svr1) and linux-desktop-config's `flatpak` role.
+- **Cached:** `objects/` (except `.commitmeta`) and `deltas/`, content-addressed, until unused for 60 days, 30 GB cap, in `/var/cache/flatpak-cache`. Everything else passes through.
+- **Auth:** the login sits in the mirror URL, so letters and digits only (ostree doesn't percent-decode it). The mirror lists are world-readable on clients because flatpak may pull as the user; the login only gates the cache.
+- **Logs:** `/var/log/caddy/flatpak.log`, outside `caddy-rate` (one runtime pull is tens of thousands of requests); `caddy-auth` bans login floods.
+- **Order:** deploy the VPS side before any client. Without the `flatpak.` site the name falls through to the wildcard and home, and ostree must never take that answer for a mirror.
+
+```bash
+curl -u flatpak -o /dev/null -D - https://flatpak.bl4ckspell.de/flathub/repo/config   # 200; X-Cache-Status on objects: MISS, then HIT
+grep contenturl /var/lib/flatpak/repo/config                                          # on a client
+systemctl stop flatpak-cache && rm -rf /var/cache/flatpak-cache/* && systemctl start flatpak-cache   # purge
+```
+
 ## Notes
 
-- Container runtime: podman; Quadlet unit lives in `/etc/containers/systemd/`.
+- Container runtime: podman; Quadlet units live in `/etc/containers/systemd/`. Caddy and flatpak-cache share the `frontdoor` network (`10.89.1.0/24`), which gives DNS by container name.
 - No `ufw` — filtered at the IONOS firewall (`22`, `80`, `443`, `30299`, `51820/udp`).
 - On-demand TLS issues certs per host once DNS points at the VPS; until then Caddy serves `landing`.
