@@ -44,6 +44,7 @@ port = http,https
 protocol = tcp,udp
 filter = caddy-probe
 logpath = /var/log/caddy/access.log
+          /var/log/caddy/flatpak.log
 # Nothing legitimate ever requests /.git/config or /.env, so two strikes is
 # generous. Long findtime catches slow, patient scanners.
 maxretry = 2
@@ -69,12 +70,30 @@ findtime = 1h
 #
 # Tighten once there is real data:
 #   jq -r '.request.remote_ip' /var/log/caddy/access.log | sort | uniq -c | sort -rn | head
+#
+# Not flatpak.log: one Flatpak runtime pull is tens of thousands of object
+# requests, all from one client, behind basic auth.
 enabled = true
 port = http,https
 protocol = tcp,udp
 filter = caddy-rate
 logpath = /var/log/caddy/access.log
 maxretry = 1200
+findtime = 1m
+bantime = 10m
+bantime.increment = false
+
+[caddy-auth]
+# Login floods against the flatpak cache. Each new wrong password costs a bcrypt
+# check, and caddy-rate does not read flatpak.log. Loose and fixed like
+# caddy-rate: a device with a stale password makes ~6 rejected tries per pull
+# (ostree retries the probe), and a ban drops the whole household's 80/443.
+enabled = true
+port = http,https
+protocol = tcp,udp
+filter = caddy-auth
+logpath = /var/log/caddy/flatpak.log
+maxretry = 60
 findtime = 1m
 bantime = 10m
 bantime.increment = false

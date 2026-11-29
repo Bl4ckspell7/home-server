@@ -9,6 +9,7 @@
     group: root
     mode: "0644"
   loop:
+    - caddy-auth.conf
     - caddy-probe.conf
     - caddy-rate.conf
   notify: Restart fail2ban
