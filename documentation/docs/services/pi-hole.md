@@ -1,6 +1,6 @@
 # Pi-hole
 
-Ports: `127.0.0.54:53` (DNS for the host only), `7443:443` (admin UI on the LAN)
+Ports: `127.0.0.54:53` (DNS for the host only), `127.0.0.1:7443:443` (admin UI, loopback only, see [SSH → Admin UIs](../ssh.md#admin-uis))
 
 - https://pi-hole.net/
 - https://github.com/pi-hole/docker-pi-hole

@@ -62,7 +62,7 @@ Provides ad-blocking, caching, and `.lan` names for LAN hosts. Upstream points t
 - `127.0.0.54:53` — the host itself (via `/etc/resolv.conf`)
 - `172.28.<zone>.254:53` — Docker containers; Pi-hole joins every zone, and each container's `dns:` is the `.254` of its zone
 
-The web UI and API listen on `172.28.3.254:443` (`svr1-admin`) only, reached through Caddy (`pihole.lan`) and `:7443`, so no other zone can reach the API that rewrites everyone's DNS.
+The web UI and API listen on `172.28.3.254:443` (`svr1-admin`) only, reached through Caddy (`pihole.lan`) and `127.0.0.1:7443` (SSH tunnel, see [SSH → Admin UIs](./ssh.md#admin-uis)), so no other zone can reach the API that rewrites everyone's DNS.
 
 Pi-hole serves as the DNS server for:
 
