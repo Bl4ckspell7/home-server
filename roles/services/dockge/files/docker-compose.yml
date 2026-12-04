@@ -5,8 +5,9 @@ services:
     image: docker.io/louislam/dockge:1.5.0@sha256:335c6368b880ecc203236ed89e6e5232e0d6578e8ef5920e4a502390451502bf
     restart: always
     ports:
-      # Host Port : Container Port
-      - 5001:5001
+      # Loopback only: the Docker socket is root, so no LAN or wg0 path may skip
+      # Authentik. Caddy uses dockge.lan; break-glass is an SSH tunnel (ssh.md).
+      - "127.0.0.1:5001:5001"
     networks:
       svr1-admin:
         aliases: [dockge.lan]

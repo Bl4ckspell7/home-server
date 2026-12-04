@@ -22,7 +22,7 @@
 
 ## Ports
 
-Services behind Caddy use `expose` (no host port binding). Only services requiring direct LAN access retain host port mappings.
+Services behind Caddy use `expose` (no host port binding). Only services that need a host-side listener (host DNS, loopback break-glass, the WireGuard-only Minecraft port) keep host port mappings.
 
 | **Service**       | **Host Port**   | **Container Port** |
 | ----------------- | --------------- | ------------------ |
@@ -36,11 +36,11 @@ Services behind Caddy use `expose` (no host port binding). Only services requiri
 | **Docusaurus**    | -               | 8349               |
 | **Dockhand**      | -               | 3000               |
 | **Linkwarden**    | -               | 3000               |
-| **Dockge**        | 5001            | 5001               |
+| **Dockge**        | 127.0.0.1:5001  | 5001               |
 | **Radicale**      | -               | 5232               |
 | **Forgejo**       | -               | 3000               |
 | **Vaultwarden**   | -               | 80                 |
-| **Pi-hole**       | 7443            | 443                |
+| **Pi-hole**       | 127.0.0.1:7443  | 443                |
 | **Paperless-ngx** | -               | 8000               |
 | **Jellyfin**      | -               | 8096               |
 | **Authentik**     | -               | 9443               |
