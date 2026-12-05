@@ -97,7 +97,7 @@ services:
       POSTGRES_PASSWORD: ${PAPERLESS_DBPASS}
   paperless-gotenberg:
     container_name: paperless-gotenberg
-    image: docker.io/gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    image: docker.io/gotenberg/gotenberg:9.11.0@sha256:af079892eed11cd6e39a04a30bd5f59b7b212dadac944e6d89cecad2d7a34c81
     restart: unless-stopped
     command:
       - "gotenberg"
