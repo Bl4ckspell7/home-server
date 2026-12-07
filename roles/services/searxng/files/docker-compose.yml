@@ -2,7 +2,7 @@ name: searxng
 services:
   searxng:
     container_name: searxng
-    image: docker.io/searxng/searxng:2026.11.30-ac80ddb03@sha256:7d1e975e820c560e7779ed6b6e60d813027211b43114f2cc2b41ce4b065f5f23
+    image: docker.io/searxng/searxng:2026.12.6-fb4f59582@sha256:64f0f6704d451030105159e37ed0fc68facbdddfd94bed09efefaf63ea99353a
     restart: unless-stopped
     # Leak guard, not a sizing target: ~30M idle.
     mem_limit: 512m
