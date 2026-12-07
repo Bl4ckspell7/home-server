@@ -2,7 +2,7 @@ name: llamacpp
 services:
   llamacpp:
     container_name: llamacpp
-    image: ghcr.io/ggml-org/llama.cpp:server-b12855@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+    image: ghcr.io/ggml-org/llama.cpp:server-b13043@sha256:fd349ea1bebb5b2eb1e31987260d955261d6c9f2d72bf7768d7922e76f0dcb1a
     restart: unless-stopped
     # Leak guard, not a sizing target: observed peak ~16.3G with Gemma4 IQ2_M loaded,
     # ~18.5G with the 2B model next to it.
