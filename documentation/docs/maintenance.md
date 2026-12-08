@@ -116,6 +116,10 @@ Every update sits 5 days before a PR appears (`minimumReleaseAge`).
 - **Major**: the PR opens directly, no dashboard approval
   (`dependencyDashboardApproval: false`). Use the checklist below.
 - **DB majors** (postgres, postgis): disabled. Bump manually with a real upgrade plan.
+- **PostGIS** (dawarich): new minors (3.7 → 3.8) arrive as patch PRs, bugfix
+  releases as digest PRs. Either way the deploy updates the extension in the
+  database (`update-postgis.sh`), which is one-way: reverting the image
+  afterwards needs a DB restore.
 - **Private registry** (`forgejo.bl4ckspell.de`): disabled. Bump tag manually after pushing a new image.
 
 ## Major PR checklist

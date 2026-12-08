@@ -13,6 +13,48 @@
     service_oidc_secrets: true
     env_template: dawarich.env.j2
 
+# An image bump replaces the PostGIS library, but the extension catalog keeps
+# the old version until ALTER EXTENSION ... UPDATE (the image's update-postgis.sh).
+- name: Update PostGIS to the image's version
+  when: not ansible_check_mode
+  block:
+    - name: Count PostGIS extensions behind the image's version
+      # Retried: on a fresh install postgres may still be initializing. Not yet
+      # installed (init creates them at the image's version) and newer (image
+      # rolled back; no downgrade path) do not count.
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - dawarich-postgres
+          - psql
+          - -U
+          - postgres
+          - -d
+          - dawarich_development
+          - -Atc
+          - >-
+            select count(*) from pg_available_extensions
+            where name in ('postgis', 'postgis_topology')
+            and installed_version is not null
+            and string_to_array(regexp_replace(installed_version, '[^0-9.].*$', ''), '.')::int[]
+            < string_to_array(regexp_replace(default_version, '[^0-9.].*$', ''), '.')::int[]
+      register: dawarich_postgis_outdated
+      changed_when: false
+      until: dawarich_postgis_outdated.rc == 0
+      retries: 30
+      delay: 10
+
+    - name: Run the image's update-postgis.sh
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - dawarich-postgres
+          - update-postgis.sh
+      changed_when: true
+      when: (dawarich_postgis_outdated.stdout | int) > 0
+
 # Fresh install only: link the seeded demo admin to the Authentik account
 # (files/link_admin.rb). Skipped once demo@dawarich.app is gone.
 - name: Link the seeded Dawarich admin to Authentik
