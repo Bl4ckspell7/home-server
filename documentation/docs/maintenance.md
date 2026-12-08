@@ -106,7 +106,9 @@ sudo trash-empty -f --dry-run --trash-dir=/mnt/wd_red_pro_20tb/.Trash-1000 30   
 
 ## Updates (Renovate)
 
-Renovate opens PRs for Docker image updates daily (04:00 UTC).
+Renovate runs twice a day (00:07 and 12:07 UTC; GitHub starts it hours late).
+Digest, llama.cpp and SearXNG updates only open on Mondays, Renovate's own
+updates on the 1st of the month.
 Every update sits 5 days before a PR appears (`minimumReleaseAge`).
 
 - **Digest / patch**: review CI, merge.
