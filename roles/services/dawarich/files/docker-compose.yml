@@ -55,7 +55,7 @@ services:
     env_file: .env
     environment:
       POSTGRES_USER: *database_username
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?database password required}
       POSTGRES_DB: *database_name
     restart: unless-stopped
     healthcheck:
