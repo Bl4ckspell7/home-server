@@ -17,7 +17,9 @@
   },
   "minimumReleaseAge": "5 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "customManagers": [
@@ -59,7 +61,7 @@
       "dependencyDashboardApproval": false
     },
     {
-      "description": "Digest updates once a week, all of Monday (UTC). The scheduled workflow runs at 04:00 and starts hours late, so a narrow window was never hit.",
+      "description": "Digest updates once a week, all of Monday (UTC). The scheduled workflow starts hours late, so a narrow window was never hit.",
       "matchUpdateTypes": ["digest"],
       "schedule": ["* * * * 1"]
     },
