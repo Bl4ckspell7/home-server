@@ -84,6 +84,19 @@
       "enabled": false
     },
     {
+      "description": "postgis tags are <pg major>-<postgis major>.<minor>[-alpine]; docker versioning treats 3.7-alpine as a suffix and offers no PostGIS updates. Here major = PG major (disabled above), minor = PostGIS major, patch = PostGIS minor",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/postgis/postgis"],
+      "versioning": "regex:^(?<major>\\d+)-(?<minor>\\d+)\\.(?<patch>\\d+)(?<compatibility>-alpine)?$"
+    },
+    {
+      "description": "A PostGIS major (4.0) is a 'minor' under the rule above; like the DB majors, bump it manually with an upgrade plan",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/postgis/postgis"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
       "matchPackageNames": ["/^forgejo\\.bl4ckspell\\.de\\//"],
       "enabled": false
     },
