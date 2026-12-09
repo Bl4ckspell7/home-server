@@ -64,6 +64,11 @@ restarting them patches nothing.
 | svr1 | 04:00, with catch-up after boot | No scheduled reboot. The nightly power-off applies the new kernel. `unattended-reboot.timer` fires at 05:00 **only if the host is still running** (`Persistent=false`, no catch-up) — the vacation case. 5-minute wall warning, `sudo shutdown -c` cancels. |
 | VPS  | 02:30                            | `Automatic-Reboot` at 03:00, users or not.                                                                                                                                                                                                                  |
 
+The upgrade job refreshes the package lists itself first unless that already
+happened today (drop-in on `apt-daily-upgrade.service`). After a missed window
+both timers catch up at boot in random order, and the upgrade would otherwise
+install from the lists of the last boot.
+
 Only kernel upgrades request a reboot: the marker `/run/reboot-required` is
 written by `/etc/kernel/postinst.d/unattended-upgrades`. Everything else is
 covered by the needrestart daemon restart.
