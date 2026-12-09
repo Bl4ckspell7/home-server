@@ -43,16 +43,17 @@
         group: root
         mode: "0644"
 
-    - name: Ensure the APT timer drop-in directories exist
+    - name: Ensure the APT unit drop-in directories exist
       ansible.builtin.file:
-        path: "/etc/systemd/system/{{ item }}.timer.d"
+        path: "/etc/systemd/system/{{ item }}.d"
         state: directory
         owner: root
         group: root
         mode: "0755"
       loop:
-        - apt-daily
-        - apt-daily-upgrade
+        - apt-daily.timer
+        - apt-daily-upgrade.timer
+        - apt-daily-upgrade.service
 
     - name: Set the APT download window
       ansible.builtin.template:
@@ -66,6 +67,14 @@
       ansible.builtin.template:
         src: apt-daily-upgrade-override.conf.j2
         dest: /etc/systemd/system/apt-daily-upgrade.timer.d/override.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Refresh the package lists before every upgrade run
+      ansible.builtin.copy:
+        src: apt-daily-upgrade-service-override.conf
+        dest: /etc/systemd/system/apt-daily-upgrade.service.d/override.conf
         owner: root
         group: root
         mode: "0644"
