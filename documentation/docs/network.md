@@ -87,7 +87,7 @@ Containers only reach each other inside a shared zone network; Docker isolates t
 | Network | Subnet | Members |
 | --- | --- | --- |
 | `svr1-edge` | 172.28.1.0/24 | caddy, anubis, authentik |
-| `svr1-apps` | 172.28.2.0/24 | homepage, immich, jellyfin, paperless, vaultwarden, radicale, docs, dawarich, photon |
+| `svr1-apps` | 172.28.2.0/24 | homepage, immich, jellyfin, paperless, vaultwarden, radicale, docs, dawarich, photon, atuin |
 | `svr1-admin` | 172.28.3.0/24 | dockge, dockhand, backrest (root-equivalent) |
 | `svr1-llm` | 172.28.4.0/24 | llamacpp, openwebui, searxng, linkwarden |
 | `svr1-ci` | 172.28.5.0/24 | forgejo, forgejo-runner, its dind |
