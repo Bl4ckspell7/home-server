@@ -1,0 +1,12 @@
+# Managed by Ansible (roles/services/forgejo-runner).
+[Unit]
+Description=Remove superseded images from the Forgejo runner's dind
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/forgejo-runner-dind-prune
+# Oneshot has no start timeout by default; a hung docker exec would block the
+# timer for good. The script itself waits up to an hour for running jobs.
+TimeoutStartSec=2h
+SyslogIdentifier=forgejo-runner-dind-prune
