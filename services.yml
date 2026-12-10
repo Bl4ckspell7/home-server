@@ -4,6 +4,9 @@
     - role: anubis
       tags: anubis
 
+    - role: atuin
+      tags: atuin
+
     - role: authentik
       tags: authentik
 
