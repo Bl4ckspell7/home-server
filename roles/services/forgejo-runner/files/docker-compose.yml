@@ -40,9 +40,11 @@ services:
     # the runner may use the socket (see the header).
     privileged: true
     # API only as unix socket on the shared volume — no network listener.
+    # `dockerd` first: when the first argument is a flag, the image's entrypoint
+    # prepends its defaults, which add a TLS listener on tcp://0.0.0.0:2376.
     # --group=904 grants the non-root runner socket access (numeric gid, no
     # named group needed inside the image).
-    command: ["--host=unix:///sock/docker.sock", "--group=904"]
+    command: ["dockerd", "--host=unix:///sock/docker.sock", "--group=904"]
     volumes:
       - dind_data:/var/lib/docker
       - dind_sock:/sock
