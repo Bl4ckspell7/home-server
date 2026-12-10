@@ -31,3 +31,6 @@
     owner: root
     group: root
     mode: "0644"
+
+- name: Set up atuin shell history
+  ansible.builtin.include_tasks: ../../../../tasks/atuin_client.yml
