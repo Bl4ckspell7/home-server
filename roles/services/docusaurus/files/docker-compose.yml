@@ -2,7 +2,7 @@ name: docusaurus
 
 services:
   docusaurus:
-    image: forgejo.bl4ckspell.de/bl4ckspell/home-server-docs:1.1.8@sha256:f885ff9ea0954676442daa2c670e9b4416faa95612ee15913e4d289724c9226c
+    image: forgejo.bl4ckspell.de/bl4ckspell/home-server-docs:1.1.9@sha256:9640a2c802d2bf3836abb7901179aea45b54b9b9bf8ccd2ee314267dfee57dd0
     container_name: docusaurus
     restart: unless-stopped
     networks:
