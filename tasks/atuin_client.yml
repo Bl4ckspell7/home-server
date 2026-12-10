@@ -1,0 +1,145 @@
+---
+# Atuin shell history for root, synced to roles/services/atuin. atuin itself is
+# installed by hand (`cargo install --locked atuin`); without it this only hooks bash.
+# Included from roles/server/bash (svr1) and roles/vps/shell-vps (VPS).
+
+- name: Hook atuin into interactive bash
+  ansible.builtin.blockinfile:
+    path: /etc/bash.bashrc
+    marker: "# {mark} ANSIBLE MANAGED ATUIN"
+    block: |
+      # cargo's bin dir may only join PATH after this file has run.
+      if [ -x "$HOME/.cargo/bin/atuin" ]; then
+          case ":$PATH:" in *":$HOME/.cargo/bin:"*) ;; *) PATH="$HOME/.cargo/bin:$PATH" ;; esac
+      fi
+      if command -v atuin >/dev/null 2>&1; then
+          eval "$(atuin init bash)"
+      fi
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Check for the atuin binary
+  ansible.builtin.stat:
+    path: /root/.cargo/bin/atuin
+  register: atuin_client_bin
+
+- name: Report the missing atuin binary
+  ansible.builtin.debug:
+    msg: "atuin is not installed: run `cargo install --locked atuin` as root, then this role again."
+  when: not atuin_client_bin.stat.exists
+
+- name: Configure the atuin client
+  when: atuin_client_bin.stat.exists
+  block:
+    - name: Ensure the atuin config directory exists
+      ansible.builtin.file:
+        path: /root/.config/atuin
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Point atuin at the sync server
+      ansible.builtin.copy:
+        dest: /root/.config/atuin/config.toml
+        content: |
+          # Managed by Ansible (home-server tasks/atuin_client.yml).
+          sync_address = "https://atuin.{{ base_domain }}"
+          auto_sync = true
+          sync_frequency = "5m"
+          update_check = false
+          enter_accept = true
+        owner: root
+        group: root
+        mode: "0600"
+
+    # svr1 is powered off at night: a down server must not stop the rest of the play.
+    - name: Check that the sync server answers
+      ansible.builtin.uri:
+        url: "https://atuin.{{ base_domain }}/healthz"
+        timeout: 10
+      register: atuin_server_health
+      failed_when: false
+      check_mode: false
+
+    - name: Report the unreachable sync server
+      ansible.builtin.debug:
+        msg: "atuin sync server unreachable (HTTP {{ atuin_server_health.status }}): login and sync skipped, run this role again later."
+      when: atuin_server_health.status != 200
+
+- name: Log atuin in and sync
+  when: atuin_client_bin.stat.exists and atuin_server_health.status == 200
+  block:
+    - name: Decrypt the atuin account secrets
+      ansible.builtin.command:
+        cmd: "sops decrypt {{ playbook_dir }}/vars/atuin_secrets.yml"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      no_log: true
+      register: atuin_secrets_raw
+
+    - name: Load the atuin account secrets
+      ansible.builtin.set_fact:
+        atuin_account: "{{ atuin_secrets_raw.stdout | from_yaml }}"
+      no_log: true
+
+    - name: Log in to the sync server
+      # A no-op once logged in. Password and key go through the environment, so the
+      # task output holds no secret and stays visible for debugging.
+      ansible.builtin.command:
+        argv:
+          - /root/.cargo/bin/atuin
+          - login
+          - --username
+          - "{{ atuin_account.atuin_username }}"
+      environment:
+        ATUIN_PASSWORD: "{{ atuin_account.atuin_password }}"
+        ATUIN_ENCRYPTION_KEY: "{{ atuin_account.atuin_key }}"
+      register: atuin_login
+      changed_when: "'Logged in!' in (atuin_login.stdout ~ atuin_login.stderr)"
+
+    - name: Check for the bash history and its import marker
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /root/.bash_history
+        - /root/.config/atuin/.bash-history-imported
+      register: atuin_import_files
+
+    - name: Import the bash history
+      # Once only: a second import would duplicate every entry.
+      ansible.builtin.command:
+        argv:
+          - /root/.cargo/bin/atuin
+          - import
+          - bash
+      changed_when: true
+      when: atuin_import_files.results[0].stat.exists and not atuin_import_files.results[1].stat.exists
+
+    - name: Mark the bash history as imported
+      ansible.builtin.file:
+        # In the config dir this file creates, not atuin's data dir (~/.atuin/data
+        # since 18.2x), whose location atuin may move again.
+        path: /root/.config/atuin/.bash-history-imported
+        state: touch
+        owner: root
+        group: root
+        mode: "0600"
+        access_time: preserve
+        modification_time: preserve
+
+    - name: Sync the history
+      # Every run: the shell hook's auto sync never moves imported history into the
+      # record store; `atuin sync` does when the counts differ.
+      ansible.builtin.command:
+        argv:
+          - /root/.cargo/bin/atuin
+          - sync
+      register: atuin_sync
+      changed_when: >-
+        (atuin_sync.stdout ~ atuin_sync.stderr)
+        is search('history store init|(^|[^0-9])[1-9][0-9]*/[0-9]+ up/down')

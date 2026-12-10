@@ -1,0 +1,72 @@
+---
+- name: Deploy Atuin
+  ansible.builtin.include_tasks: ../../../../tasks/deploy_stack.yml
+  vars:
+    service_name: atuin
+    service_secrets: true
+    env_template: atuin.env.j2
+
+# Registration stays closed; the one account comes from the shared secrets that
+# the clients (tasks/atuin_client.yml) log in with.
+- name: Create the Atuin account
+  when: not ansible_check_mode
+  block:
+    - name: Decrypt the Atuin account secrets
+      ansible.builtin.command:
+        cmd: "sops decrypt {{ playbook_dir }}/vars/atuin_secrets.yml"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      no_log: true
+      register: atuin_secrets_raw
+
+    - name: Load the Atuin account secrets
+      ansible.builtin.set_fact:
+        atuin_account: "{{ atuin_secrets_raw.stdout | from_yaml }}"
+      no_log: true
+
+    - name: Check whether the Atuin account exists
+      # Retried: on a fresh install the server may still be creating its tables.
+      # psql quotes :'username' itself; variables only expand in stdin, not -c.
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -i
+          - atuin-postgres
+          - psql
+          - -U
+          - atuin
+          - -d
+          - atuin
+          - -At
+          - -v
+          - ON_ERROR_STOP=1
+          - -v
+          - "username={{ atuin_account.atuin_username }}"
+        stdin: "select count(*) from users where lower(username) = lower(:'username');"
+      register: atuin_account_check
+      changed_when: false
+      until: atuin_account_check.rc == 0
+      retries: 30
+      delay: 10
+
+    - name: Create the Atuin account
+      # The admin CLI reads the password from stdin and works with registration closed.
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -i
+          - atuin
+          - atuin-server
+          - admin
+          - user
+          - create
+          - "{{ atuin_account.atuin_username }}"
+          - --email
+          - "{{ atuin_account.atuin_email }}"
+        stdin: "{{ atuin_account.atuin_password }}"
+      changed_when: true
+      no_log: true
+      when: (atuin_account_check.stdout | int) == 0

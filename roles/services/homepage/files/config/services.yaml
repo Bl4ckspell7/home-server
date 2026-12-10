@@ -97,6 +97,13 @@
             siteMonitor: http://caddy.lan:8081/status/radicale
             statusStyle: "basic"
 
+        - Atuin:
+            icon: /icons/atuin.svg
+            href: https://docs.bl4ckspell.de/docs/services/atuin
+            description: Shell history sync server
+            siteMonitor: http://caddy.lan:8081/status/atuin
+            statusStyle: "basic"
+
         - Forgejo:
             icon: /icons/forgejo.svg
             href: https://forgejo.bl4ckspell.de/

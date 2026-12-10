@@ -84,6 +84,13 @@
       "enabled": false
     },
     {
+      "description": "atuin clients are cargo-installed by hand and only sync with a server of their own major, so a server major waits for them",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/atuinsh/atuin"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "postgis tags are <pg major>-<postgis major>.<minor>[-alpine]; docker versioning treats 3.7-alpine as a suffix and offers no PostGIS updates. Here major = PG major (disabled above), minor = PostGIS major, patch = PostGIS minor",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["docker.io/postgis/postgis"],
