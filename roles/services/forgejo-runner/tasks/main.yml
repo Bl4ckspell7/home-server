@@ -145,3 +145,33 @@
   until: runner_state.stdout | trim == 'running'
   changed_when: false
   check_mode: false
+
+# ── Weekly cleanup of superseded job images in dind ──────────────────────────
+- name: Deploy the dind image cleanup script
+  ansible.builtin.copy:
+    src: forgejo-runner-dind-prune.sh
+    dest: /usr/local/sbin/forgejo-runner-dind-prune
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the dind image cleanup units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - forgejo-runner-dind-prune.service
+    - forgejo-runner-dind-prune.timer
+
+# Skipped in check mode: the unit files have not been written there, so
+# systemd would report them as missing.
+- name: Enable the dind image cleanup timer
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: forgejo-runner-dind-prune.timer
+    state: started
+    enabled: true
+    daemon_reload: true
