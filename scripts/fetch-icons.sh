@@ -48,6 +48,7 @@ authentik_dest="roles/services/authentik/files/application-icons"
 # Icons sourced from https://github.com/selfhst/icons, as <name>.<ext>.
 homepage_icons=(
     anubis.png
+    atuin.svg
     authentik.svg
     backrest.svg
     caddy.svg
