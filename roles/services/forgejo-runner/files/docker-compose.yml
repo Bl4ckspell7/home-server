@@ -33,7 +33,7 @@ services:
         condition: service_healthy
 
   dind:
-    image: docker.io/library/docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+    image: docker.io/library/docker:29.10.2-dind@sha256:ea4198646b458d9ba65d6d44df09d10552b16f0daf72d19444efbaa0f1c5728e
     container_name: forgejo-runner-dind
     restart: unless-stopped
     # Required to run a nested Docker daemon. Privileged = host root, so only
