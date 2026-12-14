@@ -12,3 +12,9 @@ search:
   formats:
     - html
     - json
+
+# Merged by name into the image's engine list.
+engines:
+  # Its SPARQL query takes 1-4 s from svr1, so the default 3 s often timed out.
+  - name: wikidata
+    timeout: 5.0
