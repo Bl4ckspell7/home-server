@@ -6,6 +6,13 @@
     lan_interface: lan0
     # Wifi card; NetworkManager's hotspot profile is bound to this name.
     wifi_interface: wlp4s0
+  pre_tasks:
+    - name: Load shared WireGuard routes
+      ansible.builtin.import_tasks: tasks/wireguard_routes.yml
+      # Skipping UFW must not skip the WireGuard role's route variables.
+      tags: always
+      when: ansible_run_tags | intersect(['all', 'tagged', 'ufw', 'wireguard']) | length > 0
+
   roles:
     - role: apt
       tags: apt

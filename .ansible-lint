@@ -3,6 +3,7 @@ exclude_paths:
   - vars/oidc_secrets.yml
   - vars/flatpak_cache_secrets.yml
   - vars/atuin_secrets.yml
+  - vars/wireguard_routes.yml
   # Blueprint tags (!Find, …) are not loadable YAML.
   - roles/services/authentik/files/brand.yaml
   - roles/services/authentik/files/mfa.yaml

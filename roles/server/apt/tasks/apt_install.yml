@@ -62,6 +62,7 @@
       - locales
       - micro
       - net-tools
+      - nftables
       - ninja-build
       - nmap
       - ovmf

@@ -1,0 +1,19 @@
+---
+# Both peers and the standalone UFW run must agree on the same addresses.
+- name: Decrypt WireGuard routes on the controller
+  ansible.builtin.command:
+    argv:
+      - sops
+      - decrypt
+      - "{{ playbook_dir }}/vars/wireguard_routes.yml"
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+  no_log: true
+  register: wg_routes_raw
+
+- name: Load WireGuard route settings
+  ansible.builtin.set_fact:
+    wg_routes: "{{ wg_routes_raw.stdout | from_yaml }}"
+  no_log: true

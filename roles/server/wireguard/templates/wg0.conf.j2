@@ -8,11 +8,13 @@ MTU = 1380
 # routing table, so this tunnel reaches the VPS directly, not through the VPN.
 FwMark = 51820
 PrivateKey = {{ wg_home_private_key }}
+PreUp = nft -f /etc/wireguard/wg0.nft
+PostDown = nft delete table ip wg_lan 2>/dev/null || true
 
 [Peer]
-# IONOS VPS front-door (home dials out; inbound-only, default route untouched)
+# The VPS preserves the client's source address. Never route the LAN into wg0 here.
 PublicKey = {{ wg_vps_public_key }}
 PresharedKey = {{ wg_preshared_key }}
 Endpoint = {{ wg_vps_endpoint }}
-AllowedIPs = 10.10.0.1/32
+AllowedIPs = 10.10.0.1/32, {{ wg_routes.client_ip }}/32
 PersistentKeepalive = 25

@@ -41,6 +41,19 @@
     proto: tcp
     comment: "Limit SSH access to reduce brute-force attempts"
 
+# Also run with --tags wireguard, without resetting the rest of UFW.
+- name: Allow the roaming WireGuard peer to reach the home LAN
+  community.general.ufw:
+    rule: allow
+    route: true
+    interface_in: wg0
+    interface_out: "{{ lan_interface }}"
+    from_ip: "{{ wg_routes.client_ip }}"
+    to_ip: "{{ wg_routes.home_lan }}"
+    comment: WireGuard client to home LAN
+  no_log: true
+  tags: wireguard
+
 - name: Allow LocalSend incoming on port 53317
   community.general.ufw:
     rule: allow

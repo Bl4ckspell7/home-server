@@ -2,6 +2,7 @@
 - name: Decrypt WireGuard secrets
   ansible.builtin.command:
     cmd: "sops decrypt {{ role_path }}/vars/secrets.yml"
+  check_mode: false
   delegate_to: localhost
   become: false
   changed_when: false
@@ -16,6 +17,27 @@
     label: "{{ item.key }}"
   no_log: true
 
+- name: Enable IPv4 forwarding independently of Docker
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    state: present
+    sysctl_set: true
+    reload: true
+    sysctl_file: /etc/sysctl.d/99-wireguard-forward.conf
+
+- name: Render WireGuard LAN firewall and return path
+  ansible.builtin.template:
+    src: wg0.nft.j2
+    dest: /etc/wireguard/wg0.nft
+    owner: root
+    group: root
+    mode: "0600"
+    validate: nft -c -f %s
+  no_log: true
+  diff: false
+  notify: Restart WireGuard
+
 - name: Render WireGuard configuration
   ansible.builtin.template:
     src: wg0.conf.j2
@@ -24,6 +46,7 @@
     group: root
     mode: "0600"
   no_log: true
+  diff: false
   notify: Restart WireGuard
 
 - name: Enable and start WireGuard interface

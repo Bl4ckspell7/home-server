@@ -1,0 +1,19 @@
+# Replace only our table; leave other firewall rules untouched.
+table ip wg_lan
+delete table ip wg_lan
+
+table ip wg_lan {
+	chain guard {
+		type filter hook prerouting priority raw; policy accept;
+		# Check the original destination before Docker DNAT. UFW still controls
+		# forwarding and local services keep their existing access policies.
+		iifname "wg0" ip saddr {{ wg_routes.client_ip }} ip daddr != {{ wg_routes.home_lan }} drop
+		iifname "wg0" ip daddr {{ wg_routes.home_lan }} ip saddr != {{ wg_routes.client_ip }} drop
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		# Avoid a static return route on the LAN router.
+		oifname "{{ lan_interface }}" ip saddr {{ wg_routes.client_ip }} ip daddr {{ wg_routes.home_lan }} counter masquerade
+	}
+}
