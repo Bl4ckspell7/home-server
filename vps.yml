@@ -1,5 +1,10 @@
 - name: Configure IONOS VPS front-door
   hosts: vps
+  pre_tasks:
+    - name: Load shared WireGuard routes
+      ansible.builtin.import_tasks: tasks/wireguard_routes.yml
+      tags: wireguard
+
   roles:
     - role: ssh
       tags: ssh

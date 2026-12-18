@@ -1,0 +1,33 @@
+# Replace only this table so other services keep their rules.
+table ip wg_nat
+delete table ip wg_nat
+
+table ip wg_nat {
+	chain input {
+		type filter hook input priority filter - 10; policy accept;
+		iifname "wg0" ip saddr { {{ wg_routes.client_ip }}, {{ wg_routes.home_lan }} } drop
+	}
+
+	chain forward {
+		type filter hook forward priority filter - 10; policy accept;
+		# WireGuard checks peer source IPs, not the destinations they request.
+		iifname "wg0" oifname "wg0" ip saddr {{ wg_routes.client_ip }} ip daddr {{ wg_routes.home_lan }} counter accept
+		iifname "wg0" oifname "wg0" ip saddr {{ wg_routes.home_lan }} ip daddr {{ wg_routes.client_ip }} ct state established,related counter accept
+		ip saddr {{ wg_routes.client_ip }} counter drop
+		ip daddr {{ wg_routes.client_ip }} drop
+		iifname "wg0" ip saddr {{ wg_routes.home_lan }} drop
+		oifname "wg0" ip daddr {{ wg_routes.home_lan }} drop
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		# Adding the LAN route must not give local VPS services LAN access.
+		oifname "wg0" ip daddr {{ wg_routes.home_lan }} drop
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		# Only the home gateway may use egress NAT.
+		ip saddr 10.10.0.2 oifname != "wg0" masquerade
+	}
+}
