@@ -16,7 +16,15 @@ Managed by the `vps` inventory group via `vps.yml` (roles under `roles/vps/`):
 The A record is a static Terraform-managed record — see [DNS](../dns.md). There is
 no DDNS client: the VPS IP does not change.
 
-The **home side** connects as an inbound-only WireGuard peer (`10.10.0.2/24`, `AllowedIPs=10.10.0.1/32`, keepalive) via `roles/server/wireguard` — default route untouched. Home Caddy sits behind this tunnel and serves a self-signed cert (`tls internal`); the VPS proxies to it with `tls_insecure_skip_verify`. See [Network](../network.md).
+The **home peer** connects to the VPS without changing its default route. Home Caddy uses `tls internal`; the VPS uses `tls_insecure_skip_verify`. See [Network](../network.md).
+
+## Remote LAN access
+
+`wg-home` routes only home LAN traffic via the VPS and home gateway. Use SSH or TLS end to end: both tunnels terminate at the VPS.
+
+- **Client:** `Address = <client_ip>/32` and `AllowedIPs = <home_lan>` from `vars/wireguard_routes.yml` (SOPS). MTU 1280, keepalive 25 s, autoconnect off.
+- **Connect:** `nmcli con up wg-home`. Verify `ip route get <LAN-IP>` shows `wg-home`.
+- **Disconnect:** `nmcli con down wg-home`.
 
 ## Deploy
 
@@ -24,11 +32,14 @@ The **home side** connects as an inbound-only WireGuard peer (`10.10.0.2/24`, `A
 ansible-playbook -i inventory.yml vps.yml
 ```
 
+WireGuard and its UFW rule: `ansible-playbook -i inventory.yml server.yml vps.yml --tags wireguard`. Changes to `wg0` or its nftables rules restart the tunnel.
+
 ## Secrets
 
-Generate the WireGuard keys — one keypair per side plus a shared preshared key:
+One keypair per host, one PSK per tunnel:
 
 ```bash
+umask 077
 wg genkey | tee vps.key | wg pubkey    # VPS  private -> public
 wg genkey | tee home.key | wg pubkey   # home private -> public
 wg genpsk                              # preshared key
@@ -41,6 +52,8 @@ Put the VPS private key, the home public key and the PSK into
 wg_vps_private_key: <vps.key>
 wg_home_public_key: <home pubkey>
 wg_preshared_key: <psk>
+wg_client_public_key: <client pubkey>
+wg_client_preshared_key: <client PSK>
 ```
 
 ```bash
