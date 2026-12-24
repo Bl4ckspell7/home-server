@@ -8,8 +8,9 @@ Port: `:3000` (exposed, no host binding)
 Email/password login and registration are disabled. Authentik OIDC is the only
 interactive login method, with automatic registration for authorized users.
 
-A fresh install seeds `demo@dawarich.app` as admin. The role links it to the
-Authentik account (`files/link_admin.rb`), so the first SSO login lands in it.
+On a fresh install the role creates the admin, linked to the Authentik account
+(`files/create_admin.rb`): until a user exists, Dawarich sends every login to
+`/setup`, where the first visitor becomes admin. Caddy blocks that page.
 
 `secrets.yml`:
 

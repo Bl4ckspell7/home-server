@@ -27,8 +27,7 @@ services:
     image: docker.io/valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     command: >
       valkey-server
-      --save 900 1
-      --save 300 10
+      --save 3600 1
       --appendonly no
     networks:
       default:
@@ -36,7 +35,7 @@ services:
       - dawarich_valkey:/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ["CMD", "valkey-cli", "-e", "ping"]
       interval: 10s
       retries: 5
       start_period: 30s
