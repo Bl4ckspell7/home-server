@@ -6,7 +6,7 @@
     state: present
     name:
       - com.github.tchx84.Flatseal
-      - com.leinardi.gst
+      - com.leinardi.Cautes
       - com.mattjakeman.ExtensionManager
       - io.github.nokse22.inspector
       - io.missioncenter.MissionCenter
