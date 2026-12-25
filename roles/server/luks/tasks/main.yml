@@ -32,7 +32,22 @@
       ansible.builtin.command: clevis luks list -d {{ luks_disk }}
       register: luks_clevis_list_output
       changed_when: false
+      check_mode: false
 
     - name: Show clevis list output
       ansible.builtin.debug:
         var: luks_clevis_list_output.stdout
+
+    - name: Read the LUKS header metadata
+      ansible.builtin.command: cryptsetup luksDump --dump-json-metadata {{ luks_disk }}
+      register: luks_metadata
+      changed_when: false
+      check_mode: false
+
+    # Slots are tried in order, so every boot first ran the passphrase slot's slow
+    # argon2id (about 3 s) on the TPM2 key. Priority 2 is "prefer".
+    - name: Try the TPM2 key slot before the passphrase slot
+      ansible.builtin.command: cryptsetup config {{ luks_disk }} --key-slot {{ item }} --priority prefer
+      loop: "{{ luks_clevis_list_output.stdout_lines | select('search', '^[0-9]+: tpm2 ') | map('split', ':') | map('first') }}"
+      when: (luks_metadata.stdout | from_json).keyslots[item].priority | default(1) != 2
+      changed_when: true
