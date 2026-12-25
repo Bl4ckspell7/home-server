@@ -81,3 +81,51 @@
         cmd: nmcli device reapply {{ nic_current_interface }}
       when: nic_nm_ipv6_method.stdout != 'disabled'
       changed_when: true
+
+# DHCP takes about 2 s on every boot, and everything after network-online
+# (WireGuard, Docker) waits for it.
+- name: Set the fixed IPv4 address of the LAN NIC
+  when:
+    - nic_ipv4_address | length > 0
+    - nic_nm_device.stdout_lines[0] | length > 0
+  vars:
+    # On another LAN the fixed address would cut the server off.
+    nic_ipv4_outdated: >-
+      {{ nic_nm_ipv4_current.stdout == nic_ipv4_address
+         and nic_nm_ipv4_profile.stdout_lines != ['manual', nic_ipv4_address, nic_ipv4_gateway] }}
+  block:
+    - name: Read current IPv4 address of the LAN NIC
+      ansible.builtin.command:
+        cmd: nmcli -g IP4.ADDRESS device show {{ nic_current_interface }}
+      register: nic_nm_ipv4_current
+      changed_when: false
+      check_mode: false
+
+    - name: Read IPv4 settings of the LAN NIC connection
+      ansible.builtin.command:
+        cmd: >-
+          nmcli -g ipv4.method,ipv4.addresses,ipv4.gateway
+          connection show uuid {{ nic_nm_device.stdout_lines[0] }}
+      register: nic_nm_ipv4_profile
+      changed_when: false
+      check_mode: false
+
+    - name: Report a LAN NIC that does not hold the fixed address
+      ansible.builtin.debug:
+        msg: "Fixed address not set: the NIC has {{ nic_nm_ipv4_current.stdout }}, not {{ nic_ipv4_address }}."
+      when: nic_nm_ipv4_current.stdout != nic_ipv4_address
+
+    - name: Set the fixed IPv4 address in the LAN NIC connection profile
+      ansible.builtin.command:
+        cmd: >-
+          nmcli connection modify uuid {{ nic_nm_device.stdout_lines[0] }}
+          ipv4.method manual ipv4.addresses {{ nic_ipv4_address }} ipv4.gateway {{ nic_ipv4_gateway }}
+      when: nic_ipv4_outdated
+      changed_when: true
+
+    - name: Apply the fixed IPv4 address to the running LAN NIC
+      # The address stays the same, so open connections survive.
+      ansible.builtin.command:
+        cmd: nmcli device reapply {{ nic_current_interface }}
+      when: nic_ipv4_outdated
+      changed_when: true

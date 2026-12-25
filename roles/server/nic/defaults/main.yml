@@ -1,0 +1,3 @@
+# Fixed address with prefix length, e.g. 192.0.2.10/24; empty keeps DHCP.
+nic_ipv4_address: ""
+nic_ipv4_gateway: ""

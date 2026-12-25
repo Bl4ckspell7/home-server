@@ -67,6 +67,8 @@
       tags: nic
       vars:
         nic_name: "{{ lan_interface }}"
+        nic_ipv4_address: 192.168.178.117/24
+        nic_ipv4_gateway: 192.168.178.1
 
     - role: wol
       tags: wol

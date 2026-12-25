@@ -102,7 +102,13 @@ Containers only reach each other inside a shared zone network; Docker isolates t
 
 ## mDNS (svr1.local)
 
-The server's LAN address changes with the router's DHCP, so `inventory.yml` and `~/.ssh/config` use `svr1.local` instead of an IP. avahi publishes that name over mDNS (`roles/server/avahi/`):
+On cable the server has a fixed address (`nic_ipv4_address` in `server.yml`), which saves about 2 s of DHCP per boot. Reserve it in the router so no other device gets it. Before moving the server to another wired LAN, switch back to DHCP:
+
+```sh
+nmcli connection modify 'Wired connection 1' ipv4.method auto ipv4.gateway '' ipv4.addresses ''
+```
+
+The address still differs on other networks (Wi-Fi hotspot), so `inventory.yml` and `~/.ssh/config` use `svr1.local` instead of an IP. avahi publishes that name over mDNS (`roles/server/avahi/`):
 
 - **Interface:** `allow-interfaces` limits avahi to `lan_interface` (`lan0`) and `wifi_interface` (`wlp4s0`), both set in `server.yml`, so it stays off the Docker bridges.
 - **Stable NIC name:** `roles/server/nic/` writes `/etc/systemd/network/10-nic.link`, which names the LAN card `lan0` by its permanent MAC (read from the one physical ethernet card, not the default route, which on the hotspot is the wifi card). The name sits outside udev's predictable names (`enp5s0` stays as an altname), so PCI bus renumbering, a BIOS update, a new udev naming scheme or another card can't take it — any of these would break both avahi and Wake-on-LAN. A changed name applies on the next boot. Check with `udevadm info /sys/class/net/lan0 | grep ID_NET_LINK_FILE`.
