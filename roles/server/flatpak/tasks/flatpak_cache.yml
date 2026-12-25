@@ -16,8 +16,10 @@
   no_log: true
 
 - name: Ensure the Flatpak mirror list directory exists
+  # Not in /etc: Bazaar pulls inside its own Flatpak sandbox, which has
+  # /var/lib/flatpak but not the host's /etc.
   ansible.builtin.file:
-    path: /etc/flatpak/mirrors
+    path: /var/lib/flatpak/mirrors
     state: directory
     owner: root
     group: root
@@ -31,7 +33,7 @@
     content: |
       https://{{ flatpak_cache['flatpak_cache_user'] }}:{{ flatpak_cache['flatpak_cache_password'] }}@flatpak.{{ base_domain }}/flathub/repo/
       https://dl.flathub.org/repo/
-    dest: /etc/flatpak/mirrors/flathub.list
+    dest: /var/lib/flatpak/mirrors/flathub.list
     owner: root
     group: root
     mode: "0644"
@@ -43,9 +45,15 @@
     path: /var/lib/flatpak/repo/config
     section: remote "flathub"
     option: contenturl
-    value: mirrorlist=file:///etc/flatpak/mirrors/flathub.list
+    value: mirrorlist=file:///var/lib/flatpak/mirrors/flathub.list
     no_extra_spaces: true
     create: false
     owner: root
     group: root
     mode: "0644"
+
+# Last, once no remote points there any more: the old lists hold the login.
+- name: Remove the old mirror list directory
+  ansible.builtin.file:
+    path: /etc/flatpak/mirrors
+    state: absent
