@@ -14,3 +14,24 @@
     - { key: "GRUB_CMDLINE_LINUX_DEFAULT", value: "'quiet'" }
     - { key: "GRUB_CMDLINE_LINUX", value: "''" }
   notify: Update grub
+
+- name: Ensure GRUB drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/default/grub.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# A drop-in, because the task above rewrites GRUB_CMDLINE_LINUX_DEFAULT.
+- name: Shorten the USB descriptor timeout via GRUB drop-in
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/usb-timeout.cfg
+    content: |
+      # The mainboard's RGB controller (048d:5702) ignores the first USB request after
+      # a cold start; the default 5000 ms wait holds up the whole boot.
+      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT usbcore.initial_descriptor_timeout=1000"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update grub
